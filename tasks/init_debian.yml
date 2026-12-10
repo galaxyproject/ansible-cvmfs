@@ -31,6 +31,11 @@
     url: https://cvmrepo.web.cern.ch/cvmrepo/apt/cernvm.gpg
     dest: /usr/share/keyrings/cernvm.gpg
     mode: "0644"
+    # Without force, get_url sends If-Modified-Since with the local file's mtime, so an empty/corrupt
+    # file newer than the server copy (e.g. from a failed download) is never replaced. With force the
+    # key is fetched every run; the file is only rewritten (and reported changed) if contents differ.
+    force: true
+  register: __cvmfs_apt_key_result
 
 - name: Configure CernVM apt repository
   ansible.builtin.apt_repository:
@@ -42,7 +47,7 @@
 - name: Update apt cache after key changes
   ansible.builtin.apt:
     update_cache: yes
-  when: __cvmfs_apt_respository_result is changed
+  when: __cvmfs_apt_respository_result is changed or __cvmfs_apt_key_result is changed
 
 - name: Install optional cvmfs-config package
   ansible.builtin.apt:
